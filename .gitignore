@@ -1,0 +1,17 @@
+# Compiled binaries & temp outputs
+*.exe
+*.out
+*.app
+*.o
+*.obj
+php2cpp
+test_transpiler
+tmp_*.cpp
+tmp_*.txt
+salida.cpp
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

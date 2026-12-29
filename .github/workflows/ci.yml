@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build transpiler and unit tests
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror -O2 -Iinclude \
+            src/lexer.cpp src/ast.cpp src/parser.cpp src/semantic.cpp \
+            src/optimizer.cpp src/interpreter.cpp src/codegen.cpp src/main.cpp \
+            -o php2cpp
+          g++ -std=c++17 -Wall -Wextra -Werror -O2 -Iinclude \
+            src/lexer.cpp src/ast.cpp src/parser.cpp src/semantic.cpp \
+            src/optimizer.cpp src/interpreter.cpp src/codegen.cpp tests/test_transpiler.cpp \
+            -o test_transpiler
+
+      - name: Run unit tests
+        run: ./test_transpiler
+
+      - name: Verify C++17 transpilation equivalence (all examples)
+        run: |
+          for f in examples/*.php; do
+            name=$(basename "$f" .php)
+            ./php2cpp "$f" --run > "tmp_${name}_interp.txt"
+            ./php2cpp "$f" -o "tmp_${name}.cpp"
+            g++ -std=c++17 -Wall -Wextra -Werror -O2 "tmp_${name}.cpp" -o "tmp_${name}"
+            "./tmp_${name}" > "tmp_${name}_cpp.txt"
+            diff -u "tmp_${name}_interp.txt" "tmp_${name}_cpp.txt"
+          done
